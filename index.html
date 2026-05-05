@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para Laura</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { 
+            --bg-dark: #0a1a0f; 
+            --accent: #00ff88; 
+            --error-red: #ff0033; 
+            --love-pink: #ff85a1;
+            --holographic: linear-gradient(135deg, #00ff88 0%, #00ffee 25%, #a2ff00 50%, #00ff88 100%); 
+        }
+        body { background: var(--bg-dark); color: #e4fce4; font-family: 'Inter', sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden; transition: background 1s ease; }
+        #game-card { background: rgba(0, 255, 136, 0.05); backdrop-filter: blur(25px); border: 2px solid rgba(0, 255, 136, 0.3); border-radius: 24px; padding: 30px; width: 85%; max-width: 350px; text-align: center; transition: all 0.3s ease; max-height: 80vh; overflow-y: auto; box-sizing: border-box; }
+        .shake-error { animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both; border-color: var(--error-red) !important; box-shadow: 0 0 40px rgba(255, 0, 51, 0.6) !important; background: rgba(255, 0, 51, 0.1) !important; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-1px, 0, 0); } 20%, 80% { transform: translate3d(2px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-4px, 0, 0); } 40%, 60% { transform: translate3d(4px, 0, 0); } }
+        .holographic-text { background: var(--holographic); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; font-size: 1.1rem; margin-bottom: 15px; display: block; }
+        .btn-option { background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(182, 255, 193, 0.2); border-radius: 12px; color: white; padding: 12px; width: 100%; margin: 8px 0; cursor: pointer; font-size: 0.9rem; transition: 0.3s; display: block; text-decoration: none; }
+        .btn-option:hover { background: rgba(0, 255, 136, 0.2); border-color: var(--accent); }
+        input { width: 90%; padding: 10px; margin: 15px 0; border-radius: 8px; border: 1px solid var(--accent); background: rgba(0,0,0,0.5); color: white; text-align: center; }
+        .token-box { background: rgba(0,0,0,0.4); border: 1px dashed var(--accent); padding: 10px; font-family: monospace; color: var(--accent); margin: 10px 0; font-weight: bold; font-size: 0.9rem; }
+        #timer { font-size: 1.5rem; font-weight: 800; color: var(--accent); margin-top: 10px; font-family: monospace; }
+        .final-theme { background: #2b0a12 !important; color: #ff85a1 !important; border-color: #ff85a1 !important; }
+    </style>
+</head>
+<body>
+<div id="game-card"><div id="content"></div></div>
+
+<script>
+const ENABLE_DAILY_LOCK = true; 
+
+const phases = [
+    // DIA 1
+    { q: "Qual a sua comida japonesa preferida?", opt: ["Sushi", "Sashimi", "Temaki"], ans: "Temaki" },
+    { q: "Qual a cantora que você estava viciada quando começamos a namorar?", opt: ["Ella Mai", "Tasha e Tracie", "Summer Walker"], ans: "Summer Walker" },
+    { q: "Quem disse 'Eu te amo' primeiro?", opt: ["Aline", "As duas", "Laura"], ans: "Laura" },
+    { q: "Qual a parte do seu corpo que eu mais gosto?", opt: ["Boca", "Mãos", "Olhos"], ans: "Olhos", msg: "Seus olhos são tão lindos que um dia ainda vou tatuar eles! 😍" },
+    { q: "Qual o carinho que eu faço em você que você mais gosta?", opt: ["Beijo na bochecha", "Cafuné", "Carinho nas costas"], trap: true, msg: "Pegadinha! Eu sei que você ama todos eles. ❤️" },
+    { isLock: true, giftMsg: "Você ganhou o Diário que fiz para você usar no dia a dia! ✨", giftLink: "https://core-dev-studio.github.io/diario/", unlockKey: "jura2" },
+
+    // DIA 2
+    { q: "Qual a cor do vestido que você estava usando em um dos primeiros encontros que eu fiquei fascinada?", type: "text", ans: "vermelho" },
+    { q: "Qual o dia que eu queria reviver com você?", opt: ["Primeiro beijo", "Primeiro filme juntas", "Primeira vez que dormimos juntas"], ans: "Primeira vez que dormimos juntas", msg: "Amo dormir com você e espero fazer isso pelo resto da minha vida. ❤️" },
+    { q: "O que eu faria para você poder comprar roupas na Loja Esperança de novo?", opt: ["Sequestraria a ex-dona", "Faria uma máquina do tempo", "Atravessaria o oceano num barquinho"], trap: true, msg: "Pegadinha! Eu faria todas elas, pois faço qualquer coisa para te ver feliz! ❤️" },
+    { q: "Qual é o seu chocolate preferido?", opt: ["Diamante Negro", "Batom Garoto", "KitKat"], ans: "KitKat" },
+    { q: "O que eu pensei depois que dissemos 'Eu te amo' uma para a outra?", opt: ["Quero viajar o mundo", "Quero ter filhos", "Eu vou casar com você"], ans: "Eu vou casar com você" },
+    { isLock: true, giftMsg: "Você ganhou uma caixa de chocolate! Procure aí no seu apartamento... 🍫", unlockKey: "pitucha6" },
+
+    // DIA 3
+    { q: "Qual a sua série preferida?", opt: ["Euphoria", "Friends", "How to Get Away with Murder"], ans: "How to Get Away with Murder" },
+    { q: "Qual a roupa que você usa que te deixa mais linda?", opt: ["Short", "Calça", "Vestido"], ans: "Vestido", msg: "Você fica linda com qualquer roupa! 😍" },
+    { q: "Qual a cor do cabelo que você já pintou que eu mais gosto?", opt: ["Loiro", "Vermelho", "Preto"], trap: true, msg: "Pegadinha! A cor não importa, você consegue ficar linda de qualquer jeito. ❤️" },
+    { q: "Qual habilidade sua que eu mais gosto?", opt: ["Escrever bem", "Uma boa memória", "Ler muito rápido"], ans: "Ler muito rápido" },
+    { q: "Qual dessas é uma de suas qualidades?", opt: ["Saber ouvir", "Ter ótimos conselhos", "Ser dedicada"], trap: true, msg: "Pegadinha! Você faz tudo isso e muito mais. Você me faz crescer como pessoa. ❤️" },
+    { isLock: true, giftMsg: "Você ganhou um PIX para um açaí! O valor cai em até 10 minutos. Aproveite! 🍦", unlockKey: "1machucado" },
+
+    // DIA 4
+    { q: "Para qual lugar eu te levaria se eu ficasse rica hoje?", opt: ["Índia", "África", "Egito"], ans: "Egito" },
+    { q: "Quantos cachorros vamos ter na nossa casa?", opt: ["5", "1", "2"], ans: "2" },
+    { q: "O que eu mais gosto de fazer em você?", opt: ["Cafuné", "Massagem", "Cheirar o cabelo"], ans: "Cheirar o cabelo" },
+    { q: "Qual o lugar que eu mais gosto de ir com você?", opt: ["Tomar sorvete", "Espetinho", "Sair para almoçar"], trap: true, msg: "Pegadinha! Eu gosto de ir para qualquer lugar, desde que esteja com você. ❤️" },
+    { q: "Qual nome eu daria para o nosso primeiro gato que faria você querer trocá-lo na hora?", opt: ["Sheldon", "Jurinho", "Divo Salgado"], ans: "Divo Salgado" },
+    { isLock: true, giftMsg: "Você ganhou 1 hora de massagem! ✨", unlockKey: "churuminga7" },
+
+    // DIA 5
+    { q: "O que eu pensei quando te vi pela primeira vez?", opt: ["Que menina linda", "Qual o seu nome?", "Quero ficar com ela"], trap: true, msg: "Pegadinha! Tudo isso passou pela minha cabeça em 2 segundos. 😍" },
+    { q: "Qual a primeira música da Summer Walker que você me mandou?", opt: ["Body", "Just Might", "I'll Kill You"], ans: "I'll Kill You" },
+    { q: "Qual o seu hábito que eu mais gosto?", opt: ["Dançar aleatoriamente", "Mudar a entonação ao cantar músicas brasileiras"], ans: "Mudar a entonação ao cantar músicas brasileiras" },
+    { q: "Quantas piadas internas nós temos juntas?", opt: ["20", "100", "50"], isGlitch: true },
+    { isLock: true, giftMsg: "Você venceu! Tenho orgulho da mulher que você é e amo cada detalhe seu. Ganhou um PIX de R$ 50,00! ❤️", unlockKey: "pintado2" }
+];
+
+let idx = parseInt(localStorage.getItem('currentPhase')) || 0;
+
+function triggerError(callback) {
+    const card = document.getElementById('game-card');
+    card.classList.add('shake-error');
+    if ("vibrate" in navigator) navigator.vibrate([100, 50, 100]);
+    setTimeout(() => { card.classList.remove('shake-error'); if (callback) callback(); }, 400);
+}
+
+function rainHearts() {
+    const end = Date.now() + 3000;
+    const colors = ['#ff85a1', '#ffb3c1'];
+    (function frame() {
+        confetti({ particleCount: 2, angle: 60, spread: 55, origin: { x: 0 }, colors: colors, shapes: ['heart'] });
+        confetti({ particleCount: 2, angle: 120, spread: 55, origin: { x: 1 }, colors: colors, shapes: ['heart'] });
+        if (Date.now() < end) { requestAnimationFrame(frame); }
+    }());
+}
+
+function startTimer() {
+    const timerDisplay = document.getElementById('timer');
+    function update() {
+        const now = new Date();
+        const nextSix = new Date();
+        nextSix.setHours(6, 0, 0, 0);
+        if (now >= nextSix) nextSix.setDate(nextSix.getDate() + 1);
+        const diff = nextSix - now;
+        const h = Math.floor(diff / 3600000).toString().padStart(2, '0');
+        const m = Math.floor((diff % 3600000) / 60000).toString().padStart(2, '0');
+        const s = Math.floor((diff % 60000) / 1000).toString().padStart(2, '0');
+        timerDisplay.innerText = `${h}:${m}:${s}`;
+    }
+    update();
+    setInterval(update, 1000);
+}
+
+function render() {
+    const c = document.getElementById('content');
+    const card = document.getElementById('game-card');
+    const p = phases[idx];
+    
+    if (!p) {
+        document.body.style.background = "#1a0a0f";
+        card.classList.add('final-theme');
+        c.innerHTML = `
+            <span class="holographic-text" style="background: linear-gradient(135deg, #ff85a1 0%, #ffb3c1 100%); -webkit-background-clip: text;">VOCÊ É EXTRAORDINÁRIA</span>
+            <p style="font-size: 1rem; line-height: 1.5;">Eu amo muito você, Laura Letícia, e espero continuar vivendo ao seu lado a minha vida inteira. Eu amo tudo em você: sua voz, seu cabelo, a sua personalidade... tudo. Tenho tanto orgulho da mulher que você é e admiro cada detalhe seu. ❤️</p>
+        `;
+        rainHearts();
+        return;
+    }
+
+    if (ENABLE_DAILY_LOCK && idx > 0 && idx % 6 === 0 && localStorage.getItem('lastResetDate') === new Date().toLocaleDateString()) {
+        c.innerHTML = `<span class="holographic-text">CONEXÃO PAUSADA</span><p>Recarregando sistema para novas fases em:</p><div id="timer"></div>`;
+        startTimer(); return;
+    }
+
+    if (p.isLock) {
+        const t = "TOKEN-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+        c.innerHTML = `<span class="holographic-text">RECOMPENSA LIBERADA</span><p>Mande este código para Aline liberar sua senha:</p><div class="token-box">${t}</div><input type="text" id="p-key" placeholder="Senha..."><button class="btn-option" onclick="unlock('${p.unlockKey}', '${encodeURIComponent(p.giftMsg)}', '${p.giftLink || ''}')">Desbloquear</button>`;
+        return;
+    }
+
+    c.innerHTML = `<p>${p.q}</p>`;
+    if (p.type === "text") {
+        c.innerHTML += `<input type="text" id="t-ans" placeholder="Sua resposta..."><button class="btn-option" onclick="vText()">Sincronizar</button>`;
+    } else if (p.isGlitch) {
+        [20, 100, 50].forEach(o => {
+            const b = document.createElement('button'); b.className = 'btn-option'; b.innerText = o;
+            b.onclick = () => {
+                c.innerHTML = `<p>Carregando...</p>`;
+                setTimeout(() => {
+                    c.innerHTML = `<p style="color: var(--error-red); font-weight: 800;">FALHA NO SISTEMA!</p>`;
+                    triggerError(() => {
+                        setTimeout(() => {
+                            alert("São tantas piadas internas que o sistema não conseguiu contar! 😂❤️");
+                            confetti(); adv();
+                        }, 1000);
+                    });
+                }, 1500);
+            };
+            c.appendChild(b);
+        });
+    } else {
+        p.opt.forEach(o => {
+            const b = document.createElement('button'); b.className = 'btn-option'; b.innerText = o;
+            b.onclick = () => {
+                if (p.trap || o === p.ans) {
+                    if (p.trap) {
+                        triggerError(() => { if (p.msg) alert(p.msg); confetti(); adv(); });
+                    } else {
+                        if (p.msg) alert(p.msg); confetti(); adv();
+                    }
+                } else triggerError();
+            };
+            c.appendChild(b);
+        });
+    }
+}
+
+function vText() {
+    const val = document.getElementById('t-ans').value.toLowerCase().trim();
+    if (val === phases[idx].ans) { confetti(); adv(); }
+    else triggerError();
+}
+
+function unlock(k, m, l) {
+    if (document.getElementById('p-key').value.trim().toLowerCase() === k.toLowerCase()) {
+        confetti();
+        localStorage.setItem('lastResetDate', new Date().toLocaleDateString());
+        document.getElementById('content').innerHTML = `<p style="font-weight: 800; margin-bottom: 20px;">${decodeURIComponent(m)}</p>${l ? `<a href="${l}" target="_blank" class="btn-option">ACESSAR PRÊMIO</a>` : ''}<div id="timer" style="margin: 20px 0;"></div><button class="btn-option" onclick="adv()">OK</button>`;
+        startTimer();
+    } else triggerError();
+}
+
+function adv() { idx++; localStorage.setItem('currentPhase', idx); render(); }
+render();
+</script>
+</body>
+</html>
